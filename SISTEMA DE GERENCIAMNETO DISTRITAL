@@ -1,0 +1,67 @@
+from flask import Flask, render_template, request, redirect, url_for, session
+from flask_sqlalchemy import SQLAlchemy
+from werkzeug.security import generate_password_hash, check_password_hash
+import os
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///sgjd.db'
+app.config['SECRET_KEY'] = 'chave_secreta'
+db = SQLAlchemy(app)
+
+# Modelos de dados
+class Usuario(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=False)
+    senha = db.Column(db.String(200), nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)  # Coordenador ou Diretor
+
+class Igreja(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False)
+    endereco = db.Column(db.String(200), nullable=False)
+    diretor_id = db.Column(db.Integer, db.ForeignKey('usuario.id'))
+    diretor = db.relationship('Usuario', backref='igreja', uselist=False)
+
+class Jovem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(100), nullable=False)
+    idade = db.Column(db.Integer, nullable=False)
+    igreja_id = db.Column(db.Integer, db.ForeignKey('igreja.id'))
+    igreja = db.relationship('Igreja', backref='jovens')
+
+# Rota para a página inicial
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+# Rota para login
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email']
+        senha = request.form['senha']
+        usuario = Usuario.query.filter_by(email=email).first()
+        if usuario and check_password_hash(usuario.senha, senha):
+            session['usuario_id'] = usuario.id
+            session['tipo'] = usuario.tipo
+            return redirect(url_for('dashboard'))
+        return 'Login falhou'
+    return render_template('login.html')
+
+# Rota para o painel
+@app.route('/dashboard')
+def dashboard():
+    if 'usuario_id' not in session:
+        return redirect(url_for('login'))
+    return render_template('dashboard.html')
+
+# Criar banco de dados se não existir
+def criar_bd():
+    if not os.path.exists('sgjd.db'):
+        db.create_all()
+        print('Banco de dados criado!')
+
+if __name__ == '__main__':
+    criar_bd()
+    app.run(debug=True)
