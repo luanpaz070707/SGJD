@@ -1,0 +1,17 @@
+{
+  "name": "luvable-ai-backend",
+  "version": "1.0.0",
+  "description": "Backend em Node.js + Express para gerar respostas com OpenAI e salvar histórico em SQLite.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "openai": "^4.56.0",
+    "better-sqlite3": "^9.6.0"
+  }
+}
